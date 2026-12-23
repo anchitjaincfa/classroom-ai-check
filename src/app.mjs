@@ -33,10 +33,11 @@ function render() {
   });
   document.querySelector("#results-count").textContent = visible.length + " " + (visible.length === 1 ? "result" : "results");
   empty.hidden = visible.length > 0;
+  empty.querySelector("p").textContent = filter === "all" ? "Try another name, or prepare a request for your district team." : "No result is visible with this filter. Choose All uses to search the whole directory.";
   cards.innerHTML = visible.map((product) => {
     const status = statusFor(product);
     const [background, foreground] = colorFor(product.name);
-    return '<button class="app-card" type="button" data-id="' + escapeHtml(product.id) + '" aria-label="View ' + escapeHtml(product.name + " for " + product.audience) + '">' +
+    return '<button class="app-card" type="button" data-id="' + escapeHtml(product.id) + '" aria-label="View ' + escapeHtml(product.name + " for " + product.audience + ", " + product.tier + " tier, " + verdictText[status]) + '">' +
       '<span class="card-top"><span class="logo" style="--logo-bg:' + background + ';--logo-color:' + foreground + '">' + escapeHtml(product.name.slice(0,1)) + '</span><span class="card-arrow" aria-hidden="true">↗</span></span>' +
       '<h3>' + escapeHtml(product.name) + '</h3><p class="vendor">' + escapeHtml(product.vendor) + ' · ' + escapeHtml(product.category) + '</p>' +
       '<p class="scope"><b>' + escapeHtml(product.audience) + '</b> · ' + escapeHtml(product.tier) + '<br>' + escapeHtml(product.use) + '</p>' +
@@ -51,7 +52,7 @@ function detail(product) {
     '<div class="modal-kicker">APP SCREENING · ' + escapeHtml(product.category.toUpperCase()) + '</div>' +
     '<h2>' + escapeHtml(product.name) + '</h2><p>' + escapeHtml(product.description) + '</p>' +
     '<div class="detail-meta"><span class="meta-chip">' + escapeHtml(product.tier) + ' tier</span><span class="meta-chip">' + escapeHtml(product.audience) + '</span><span class="meta-chip">' + escapeHtml(product.use) + '</span></div>' +
-    '<div class="detail-verdict">' + statusMarkup(status) + '<p>' + (status === "needs-review" ? 'We do not have enough current evidence for this exact use. Ask your district before adoption.' : 'This finding applies only to the account type, age group, and use shown above.') + '</p></div>' +
+    '<div class="detail-verdict">' + statusMarkup(status) + '<p>' + (status === "needs-review" ? 'We do not have enough current evidence for this exact use. Ask your district before adoption.' : status === "skip-stale" ? 'A prior age restriction was found. Evidence is due for recheck; verify current vendor terms before use.' : 'This age finding applies only to the account type, age group, and use shown above. Other privacy criteria have not been assessed.') + '</p></div>' +
     (findings.length && status !== "needs-review" ? '<h3>What the vendor says</h3>' + evidence + '<p>Checked ' + escapeHtml(product.assessment.reviewedAt) + ' · Reviewer: ' + escapeHtml(product.assessment.reviewer) + '</p>' : '') +
     '<div class="detail-note">Public screening is not district approval, legal advice, or a security audit. Check your local policy and agreements before classroom use.</div>';
   detailDialog.showModal();
@@ -59,12 +60,12 @@ function detail(product) {
 }
 document.querySelectorAll(".filter").forEach((button) => button.addEventListener("click", () => {
   filter = button.dataset.filter;
-  document.querySelectorAll(".filter").forEach((item) => item.classList.toggle("active", item === button));
+  document.querySelectorAll(".filter").forEach((item) => { item.classList.toggle("active", item === button); item.setAttribute("aria-pressed", String(item === button)); });
   render();
 }));
 search.addEventListener("input", render);
-document.querySelector("#clear-button").addEventListener("click", () => { search.value = ""; search.focus(); render(); });
-document.addEventListener("keydown", (event) => { if (event.key === "/" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName) && !detailDialog.open && !methodologyDialog.open) { event.preventDefault(); search.focus(); } });
+document.querySelector("#clear-button").addEventListener("click", () => { search.value = ""; filter = "all"; document.querySelectorAll(".filter").forEach((item) => { item.classList.toggle("active", item.dataset.filter === "all"); item.setAttribute("aria-pressed", String(item.dataset.filter === "all")); }); search.focus(); render(); });
+
 cards.addEventListener("click", (event) => {
   const button = event.target.closest("[data-id]");
   if (button) detail(products.find((product) => product.id === button.dataset.id));
@@ -83,7 +84,7 @@ document.querySelector("#request-form").addEventListener("submit", (event) => {
 });
 render();
 if (location.hash.startsWith("#app=")) {
-  const product = products.find((item) => item.id === decodeURIComponent(location.hash.slice(5)));
-  if (product) detail(product);
+  try { const product = products.find((item) => item.id === decodeURIComponent(location.hash.slice(5))); if (product) detail(product); } catch { /* Ignore malformed links. */ }
 }
+
 
