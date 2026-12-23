@@ -50,7 +50,7 @@ function detail(product) {
   const evidence = findings.map((finding) => '<div class="evidence"><strong>' + escapeHtml(finding.label) + '</strong><p>' + escapeHtml(finding.explanation) + '</p><blockquote>“' + escapeHtml(finding.evidence.excerpt) + '”</blockquote><a href="' + escapeHtml(finding.evidence.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(finding.evidence.source) + ' ↗</a></div>').join("");
   document.querySelector("#detail-content").innerHTML =
     '<div class="modal-kicker">APP SCREENING · ' + escapeHtml(product.category.toUpperCase()) + '</div>' +
-    '<h2>' + escapeHtml(product.name) + '</h2><p>' + escapeHtml(product.description) + '</p>' +
+    '<h2 id="detail-title">' + escapeHtml(product.name) + '</h2><p>' + escapeHtml(product.description) + '</p>' +
     '<div class="detail-meta"><span class="meta-chip">' + escapeHtml(product.tier) + ' tier</span><span class="meta-chip">' + escapeHtml(product.audience) + '</span><span class="meta-chip">' + escapeHtml(product.use) + '</span></div>' +
     '<div class="detail-verdict">' + statusMarkup(status) + '<p>' + (status === "needs-review" ? 'We do not have enough current evidence for this exact use. Ask your district before adoption.' : status === "skip-stale" ? 'A prior age restriction was found. Evidence is due for recheck; verify current vendor terms before use.' : 'This age finding applies only to the account type, age group, and use shown above. Other privacy criteria have not been assessed.') + '</p></div>' +
     (findings.length && status !== "needs-review" ? '<h3>What the vendor says</h3>' + evidence + '<p>Checked ' + escapeHtml(product.assessment.reviewedAt) + ' · Reviewer: ' + escapeHtml(product.assessment.reviewer) + '</p>' : '') +
@@ -86,5 +86,6 @@ render();
 if (location.hash.startsWith("#app=")) {
   try { const product = products.find((item) => item.id === decodeURIComponent(location.hash.slice(5))); if (product) detail(product); } catch { /* Ignore malformed links. */ }
 }
+
 
 
